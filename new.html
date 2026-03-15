@@ -1,0 +1,1553 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>АВТОЗОНА 33 - Пълна Система</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        /* Общи стилове */
+        :root {
+            --primary: #1a365d;
+            --secondary: #2b6cb0;
+            --success: #48bb78;
+            --warning: #ed8936;
+            --danger: #c53030;
+            --bg: #f7fafc;
+            --card: #ffffff;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+        }
+
+        body {
+            background: var(--bg);
+            min-height: 100vh;
+        }
+
+        /* ===== МОБИЛЕН ИНТЕРФЕЙС (като OrderV16) ===== */
+        .mobile-view {
+            display: none;
+            padding-bottom: 100px;
+        }
+
+        @media (max-width: 768px) {
+            .mobile-view {
+                display: block;
+            }
+            .desktop-view {
+                display: none !important;
+            }
+        }
+
+        /* ===== ДЕСКТОП ИНТЕРФЕЙС (като PacinglistV7) ===== */
+        .desktop-view {
+            display: none;
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        @media (min-width: 769px) {
+            .desktop-view {
+                display: block;
+            }
+            .mobile-view {
+                display: none !important;
+            }
+        }
+
+        /* Мобилни стилове */
+        .mobile-header {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            padding: 15px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            text-align: center;
+        }
+
+        .mobile-controls {
+            background: var(--card);
+            padding: 12px;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .search-row {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        #mobileSearch {
+            flex: 1;
+            padding: 12px;
+            border-radius: 10px;
+            border: 2px solid var(--secondary);
+            outline: none;
+            font-size: 16px;
+        }
+
+        .btn-icon {
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+            background: white;
+            cursor: pointer;
+            font-size: 1.1rem;
+            min-width: 44px;
+        }
+
+        .product-card {
+            background: var(--card);
+            margin: 8px;
+            padding: 12px;
+            border-radius: 10px;
+            border: 1px solid #e2e8f0;
+            position: relative;
+        }
+
+        .product-card.low-stock {
+            border-left: 4px solid var(--warning);
+        }
+
+        .p-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .p-code {
+            font-weight: bold;
+            background: #ebf8ff;
+            color: #2c5282;
+            padding: 3px 8px;
+            border-radius: 5px;
+            font-size: 0.8rem;
+        }
+
+        .order-controls {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            background: #edf2f7;
+            padding: 4px;
+            border-radius: 20px;
+        }
+
+        .btn-qty {
+            background: var(--secondary);
+            color: white;
+            border: none;
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            font-size: 1.4rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn-qty:disabled {
+            background: #cbd5e0;
+            cursor: not-allowed;
+        }
+
+        .qty-input {
+            width: 50px;
+            border: none;
+            background: transparent;
+            text-align: center;
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+
+        .cart-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: var(--primary);
+            color: white;
+            padding: 18px;
+            z-index: 200;
+            text-align: center;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        /* Десктоп стилове */
+        .desktop-header {
+            text-align: center;
+            color: white;
+            padding: 20px;
+            margin-bottom: 20px;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            border-radius: 16px;
+        }
+
+        .desktop-tabs {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 20px;
+            background: rgba(255,255,255,0.1);
+            padding: 5px;
+            border-radius: 12px;
+        }
+
+        .desktop-tab {
+            background: transparent;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            color: rgba(255,255,255,0.8);
+            transition: all 0.3s;
+        }
+
+        .desktop-tab:hover, .desktop-tab.active {
+            background: white;
+            color: var(--primary);
+        }
+
+        .desktop-section {
+            background: white;
+            border-radius: 16px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            display: none;
+        }
+
+        .desktop-section.active {
+            display: block;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 12px 24px;
+            border-radius: 10px;
+            border: none;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s;
+            margin: 5px;
+            text-decoration: none;
+            color: white;
+        }
+
+        .btn-primary { background: var(--primary); }
+        .btn-success { background: var(--success); }
+        .btn-danger { background: var(--danger); }
+        .btn-warning { background: var(--warning); color: #000; }
+
+        .drop-zone {
+            border: 3px dashed #cbd5e0;
+            border-radius: 16px;
+            padding: 40px;
+            text-align: center;
+            background: #f8f9fa;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 20px;
+        }
+
+        .drop-zone:hover {
+            border-color: var(--success);
+            background: #e8f5e9;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+
+        th {
+            background: var(--primary);
+            color: white;
+            padding: 12px;
+            text-align: left;
+        }
+
+        td {
+            padding: 12px;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .form-group {
+            margin-bottom: 10px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 600;
+            font-size: 13px;
+            color: #555;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            font-size: 15px;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .pallet-card {
+            background: white;
+            border: 3px solid #e9ecef;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 15px;
+        }
+
+        .pallet-card.overload {
+            border-color: var(--warning);
+            background: #fffbeb;
+        }
+
+        /* Модални прозорци */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.85);
+            display: none;
+            z-index: 300;
+            padding: 15px;
+            overflow-y: auto;
+        }
+
+        .modal-overlay.show {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 15px;
+            max-width: 600px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            padding: 20px;
+        }
+
+        /* Синхронизация статус */
+        .sync-indicator {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            background: var(--success);
+            color: white;
+            padding: 8px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            display: none;
+            z-index: 1000;
+        }
+
+        .sync-indicator.show {
+            display: block;
+        }
+
+        /* Печат */
+        @media print {
+            .no-print { display: none !important; }
+            .print-only { display: block !important; }
+        }
+
+        .print-only { display: none; }
+
+        /* Packing List стилове */
+        .packing-a4 {
+            max-width: 210mm;
+            margin: 0 auto;
+            background: white;
+            padding: 15mm;
+            font-family: Arial, sans-serif;
+            font-size: 11pt;
+            line-height: 1.4;
+        }
+
+        .packing-header {
+            text-align: center;
+            border-bottom: 3px solid #1e3c72;
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+        }
+
+        .packing-header h1 {
+            font-size: 28pt;
+            color: #1e3c72;
+            margin: 0 0 10px 0;
+        }
+
+        .packing-parties {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .party-box {
+            border: 2px solid #1e3c72;
+            border-radius: 8px;
+            padding: 12px;
+            background: #f8f9fa;
+        }
+
+        .party-box h3 {
+            background: #1e3c72;
+            color: white;
+            margin: -12px -12px 10px -12px;
+            padding: 8px 12px;
+            border-radius: 6px 6px 0 0;
+            font-size: 11pt;
+        }
+
+        .packing-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+        }
+
+        .packing-table th {
+            background: #1e3c72;
+            color: white;
+            padding: 10px;
+            border: 1px solid #1e3c72;
+        }
+
+        .packing-table td {
+            padding: 8px;
+            border: 1px solid #999;
+        }
+
+        /* Етикети 10x15 */
+        .label-10x15 {
+            width: 100mm;
+            height: 150mm;
+            padding: 8mm;
+            border: 2px solid #000;
+            page-break-after: always;
+            font-family: Arial, sans-serif;
+            background: white;
+        }
+
+        /* Плаващ бутон за смяна на изглед */
+        .view-toggle {
+            position: fixed;
+            bottom: 80px;
+            right: 20px;
+            width: 56px;
+            height: 56px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            font-size: 1.5rem;
+            cursor: pointer;
+            z-index: 180;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        @media (min-width: 769px) {
+            .view-toggle {
+                display: none;
+            }
+        }
+    </style>
+<base target="_blank">
+</head>
+<body>
+
+    <!-- ИНДИКАТОР ЗА СИНХРОНИЗАЦИЯ -->
+    <div class="sync-indicator" id="syncStatus">✓ Синхронизирано</div>
+
+    <!-- ==================== МОБИЛЕН ИЗГЛЕД ==================== -->
+    <div class="mobile-view" id="mobileView">
+        <div class="mobile-header">
+            <h1>📱 АВТОЗОНА 33</h1>
+            <div style="font-size: 0.8rem; opacity: 0.9;">Бързи поръчки</div>
+        </div>
+
+        <div class="mobile-controls">
+            <div class="search-row">
+                <input type="search" id="mobileSearch" placeholder="Търсене на модел..." autocomplete="off">
+                <button class="btn-icon" onclick="toggleMobileStock()" id="mobileStockBtn" title="Само налични">📦</button>
+                <button class="btn-icon" onclick="resetMobileSearch()">✕</button>
+            </div>
+            <div class="search-row">
+                <select id="mobileGroupFilter" style="flex: 1;" onchange="filterMobileProducts()">
+                    <option value="">Всички групи</option>
+                </select>
+                <select id="mobileBrandFilter" style="flex: 1;" onchange="filterMobileProducts()">
+                    <option value="">Всички марки</option>
+                </select>
+            </div>
+        </div>
+
+        <div id="mobileProductList"></div>
+
+        <div class="cart-bar" id="mobileCartBar" onclick="openMobileCart()" style="display: none;">
+            📋 КОЛИЧКА (<span id="mobileCartCount">0</span> бр.)
+        </div>
+
+        <!-- Модал за количката -->
+        <div class="modal-overlay" id="mobileCartModal">
+            <div class="modal-content">
+                <h3>🛒 Вашата количка</h3>
+                <div id="mobileCartItems"></div>
+                <div style="border-top: 2px solid #e2e8f0; margin-top: 15px; padding-top: 15px;">
+                    <div style="display: flex; justify-content: space-between; font-weight: bold; font-size: 1.1rem;">
+                        <span>Общо:</span>
+                        <span id="mobileCartTotal">0 бр.</span>
+                    </div>
+                    <textarea id="mobileComment" placeholder="Бележка към поръчката..." 
+                        style="width: 100%; margin-top: 10px; padding: 10px; border-radius: 8px; border: 1px solid #e2e8f0; min-height: 80px;"></textarea>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 15px;">
+                    <button class="btn btn-success" onclick="submitMobileOrder()">✅ Изпрати поръчката</button>
+                    <button class="btn btn-primary" onclick="exportMobileToExcel()">📊 Excel</button>
+                    <button class="btn btn-warning" onclick="shareMobileOrder()">📤 Сподели</button>
+                    <button class="btn btn-danger" onclick="clearMobileCart()">🗑️ Изчисти</button>
+                    <button style="background: none; border: none; color: gray; padding: 10px; cursor: pointer;" onclick="closeMobileCart()">Затвори</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== ДЕСКТОП ИЗГЛЕД ==================== -->
+    <div class="desktop-view" id="desktopView">
+        <div class="desktop-header">
+            <h1>🖥️ АВТОЗОНА 33 Pro</h1>
+            <div style="background: rgba(255,255,255,0.15); padding: 12px 25px; border-radius: 50px; display: inline-flex; gap: 30px; font-size: 14px; flex-wrap: wrap; justify-content: center;">
+                <span>📍 Sofia, Munchen 14 str. wh.7</span>
+                <span>📧 office@avtozona33.com</span>
+                <span>📞 (+359) 2 479 45 45</span>
+            </div>
+        </div>
+
+        <nav class="desktop-tabs">
+            <button class="desktop-tab active" onclick="switchDesktopTab('import')">📥 Импорт</button>
+            <button class="desktop-tab" onclick="switchDesktopTab('products')">📦 Продукти</button>
+            <button class="desktop-tab" onclick="switchDesktopTab('orders')">📋 Поръчки</button>
+            <button class="desktop-tab" onclick="switchDesktopTab('pallets')">📦 Палетиране</button>
+            <button class="desktop-tab" onclick="switchDesktopTab('print')">🖨️ Документи</button>
+        </nav>
+
+        <!-- ИМПОРТ -->
+        <section id="tab-import" class="desktop-section active">
+            <h2>📥 Импорт на продукти</h2>
+            <div class="drop-zone" onclick="document.getElementById('desktopFileInput').click()">
+                <div style="font-size: 48px; margin-bottom: 10px;">📁</div>
+                <p>Провлачи Excel/CSV файл тук или кликни за избор</p>
+                <input type="file" id="desktopFileInput" style="display: none;" accept=".xlsx,.xls,.csv" onchange="handleDesktopFile(this.files[0])">
+            </div>
+            <div style="margin-top: 20px;">
+                <h3>Или пейстни от Excel:</h3>
+                <textarea id="desktopPasteArea" rows="5" placeholder="Код [TAB] Стока [TAB] Група [TAB] Марка [TAB] Наличност" style="width: 100%; margin-top: 10px;"></textarea>
+                <div style="margin-top: 10px;">
+                    <button class="btn btn-success" onclick="importDesktopFromPaste()">📥 Импортирай</button>
+                    <button class="btn btn-secondary" onclick="loadDesktopDemoData()">📋 Демо данни</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ПРОДУКТИ -->
+        <section id="tab-products" class="desktop-section">
+            <h2>📦 Управление на продукти</h2>
+            <div style="margin-bottom: 20px;">
+                <button class="btn btn-success" onclick="exportDesktopProducts()">📤 Експорт</button>
+                <button class="btn btn-danger" onclick="clearDesktopProducts()">🗑️ Изчисти всички</button>
+            </div>
+            <table id="desktopProductsTable">
+                <thead>
+                    <tr>
+                        <th>Код</th>
+                        <th>Стока</th>
+                        <th>Група</th>
+                        <th>Марка</th>
+                        <th>Наличност</th>
+                        <th>Тегло</th>
+                        <th>Митн. код</th>
+                        <th>Действия</th>
+                    </tr>
+                </thead>
+                <tbody id="desktopProductsBody"></tbody>
+            </table>
+        </section>
+
+        <!-- ПОРЪЧКИ -->
+        <section id="tab-orders" class="desktop-section">
+            <h2>📋 Поръчки от мобилното приложение</h2>
+            <div id="pendingOrdersList"></div>
+        </section>
+
+        <!-- ПАЛЕТИРАНЕ -->
+        <section id="tab-pallets" class="desktop-section">
+            <h2>📦 Палетиране</h2>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>Макс. тегло на палет (кг)</label>
+                    <input type="number" id="palletCapacity" value="1000" min="1" step="10">
+                </div>
+                <div class="form-group">
+                    <label>Тегло на палет (кг)</label>
+                    <input type="number" id="palletTare" value="25" step="0.1">
+                </div>
+                <div class="form-group">
+                    <label>Брой палети</label>
+                    <input type="number" id="palletCount" value="2" min="1" max="20">
+                </div>
+                <div class="form-group">
+                    <label>&nbsp;</label>
+                    <button class="btn btn-primary" onclick="createPallets()" style="width: 100%;">🚀 Създай палети</button>
+                </div>
+            </div>
+            <div id="palletWorkspace" style="display: none;">
+                <div style="margin-bottom: 15px;">
+                    <button class="btn btn-warning" onclick="autoDistribute()">🤖 Авто-разпределяне</button>
+                    <button class="btn btn-info" onclick="addNewPallet()">➕ Добави палет</button>
+                    <button class="btn btn-success" onclick="printPackingList()">📋 Печат Packing List</button>
+                    <button class="btn btn-primary" onclick="printLabels()">🏷️ Печат етикети</button>
+                </div>
+                <div id="palletContainer"></div>
+            </div>
+        </section>
+
+        <!-- ПЕЧАТ -->
+        <section id="tab-print" class="desktop-section">
+            <h2>🖨️ История на документите</h2>
+            <div id="printHistoryList"></div>
+        </section>
+    </div>
+
+    <!-- ПЕЧАТНИ ЗОНИ -->
+    <div id="printArea" style="display: none;"></div>
+
+    <script>
+        // ==================== ОБЩО СЪСТОЯНИЕ ====================
+        const AppState = {
+            products: [],
+            mobileCart: new Map(),
+            desktopOrders: [],
+            pallets: [],
+            unassigned: [],
+            currentOrder: null,
+            
+            // Зареждане от localStorage
+            load() {
+                const saved = localStorage.getItem('az33_unified_db');
+                if (saved) {
+                    const data = JSON.parse(saved);
+                    this.products = data.products || [];
+                    this.desktopOrders = data.orders || [];
+                }
+                
+                const cartSaved = localStorage.getItem('az33_mobile_cart');
+                if (cartSaved) {
+                    this.mobileCart = new Map(JSON.parse(cartSaved));
+                }
+            },
+            
+            // Запазване
+            save() {
+                localStorage.setItem('az33_unified_db', JSON.stringify({
+                    products: this.products,
+                    orders: this.desktopOrders
+                }));
+                localStorage.setItem('az33_mobile_cart', JSON.stringify([...this.mobileCart]));
+            }
+        };
+
+        // ==================== ИНИЦИАЛИЗАЦИЯ ====================
+        document.addEventListener('DOMContentLoaded', () => {
+            AppState.load();
+            initMobile();
+            initDesktop();
+            syncData();
+            
+            // Авто-синхронизация на всеки 30 секунди
+            setInterval(syncData, 30000);
+        });
+
+        function syncData() {
+            AppState.load();
+            refreshMobileList();
+            refreshDesktopOrders();
+            showSyncIndicator();
+        }
+
+        function showSyncIndicator() {
+            const indicator = document.getElementById('syncStatus');
+            indicator.classList.add('show');
+            setTimeout(() => indicator.classList.remove('show'), 2000);
+        }
+
+        // ==================== МОБИЛНИ ФУНКЦИИ ====================
+        let mobileStockOnly = false;
+
+        function initMobile() {
+            populateMobileFilters();
+            refreshMobileList();
+            updateMobileCartUI();
+        }
+
+        function populateMobileFilters() {
+            const groups = [...new Set(AppState.products.map(p => p.group || p.sg || 'Общи'))];
+            const brands = [...new Set(AppState.products.map(p => p.brand || p.br || 'Други'))];
+            
+            document.getElementById('mobileGroupFilter').innerHTML = 
+                '<option value="">Всички групи</option>' + 
+                groups.map(g => `<option value="${g}">${g}</option>`).join('');
+                
+            document.getElementById('mobileBrandFilter').innerHTML = 
+                '<option value="">Всички марки</option>' + 
+                brands.map(b => `<option value="${b}">${b}</option>`).join('');
+        }
+
+        function refreshMobileList() {
+            const search = document.getElementById('mobileSearch').value.toLowerCase();
+            const group = document.getElementById('mobileGroupFilter').value;
+            const brand = document.getElementById('mobileBrandFilter').value;
+            
+            let filtered = AppState.products.filter(p => {
+                const name = (p.name || p.n || '').toLowerCase();
+                const code = (p.code || p.c || '').toLowerCase();
+                const pGroup = p.group || p.sg || 'Общи';
+                const pBrand = p.brand || p.br || 'Други';
+                const stock = p.stock || p.w || 0;
+                
+                const matchesSearch = name.includes(search) || code.includes(search);
+                const matchesGroup = !group || pGroup === group;
+                const matchesBrand = !brand || pBrand === brand;
+                const matchesStock = !mobileStockOnly || stock > 0;
+                
+                return matchesSearch && matchesGroup && matchesBrand && matchesStock;
+            });
+            
+            renderMobileList(filtered);
+        }
+
+        function renderMobileList(products) {
+            const container = document.getElementById('mobileProductList');
+            
+            if (products.length === 0) {
+                container.innerHTML = '<div style="text-align: center; padding: 40px; color: gray;">Няма намерени продукти</div>';
+                return;
+            }
+            
+            container.innerHTML = products.map(p => {
+                const id = p.id || p.c;
+                const qty = AppState.mobileCart.get(id) || 0;
+                const stock = p.stock || p.w || 0;
+                const isLow = stock > 0 && stock <= 5;
+                
+                return `
+                    <div class="product-card ${isLow ? 'low-stock' : ''}">
+                        <div class="p-header">
+                            <span class="p-code">${p.code || p.c}</span>
+                            <div class="order-controls">
+                                <button class="btn-qty" onclick="setMobileQty('${id}', ${qty - 1})" ${qty <= 0 ? 'disabled' : ''}>−</button>
+                                <input type="number" class="qty-input" value="${qty}" onchange="setMobileQty('${id}', this.value)">
+                                <button class="btn-qty" onclick="setMobileQty('${id}', ${qty + 1})" ${qty >= stock ? 'disabled' : ''}>+</button>
+                            </div>
+                        </div>
+                        <div style="font-weight: bold; color: var(--primary);">${p.name || p.n}</div>
+                        <div style="font-size: 0.75rem; color: gray; margin-top: 4px;">
+                            Наличност: ${stock > 9 ? '9+' : stock} бр.
+                            ${isLow ? ' ⚠️ Ниска наличност' : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function setMobileQty(id, val) {
+            let v = parseInt(val) || 0;
+            const product = AppState.products.find(p => (p.id || p.c) === id);
+            const stock = product?.stock || product?.w || 0;
+            
+            if (v < 0) v = 0;
+            if (v > stock) v = stock;
+            
+            if (v === 0) {
+                AppState.mobileCart.delete(id);
+            } else {
+                AppState.mobileCart.set(id, v);
+            }
+            
+            AppState.save();
+            refreshMobileList();
+            updateMobileCartUI();
+        }
+
+        function updateMobileCartUI() {
+            let total = 0;
+            AppState.mobileCart.forEach(qty => total += qty);
+            
+            const cartBar = document.getElementById('mobileCartBar');
+            if (total > 0) {
+                cartBar.style.display = 'block';
+                document.getElementById('mobileCartCount').textContent = total;
+            } else {
+                cartBar.style.display = 'none';
+            }
+        }
+
+        function toggleMobileStock() {
+            mobileStockOnly = !mobileStockOnly;
+            document.getElementById('mobileStockBtn').classList.toggle('active', mobileStockOnly);
+            refreshMobileList();
+        }
+
+        function resetMobileSearch() {
+            document.getElementById('mobileSearch').value = '';
+            document.getElementById('mobileGroupFilter').value = '';
+            document.getElementById('mobileBrandFilter').value = '';
+            mobileStockOnly = false;
+            document.getElementById('mobileStockBtn').classList.remove('active');
+            refreshMobileList();
+        }
+
+        function filterMobileProducts() {
+            refreshMobileList();
+        }
+
+        function openMobileCart() {
+            const modal = document.getElementById('mobileCartModal');
+            const itemsContainer = document.getElementById('mobileCartItems');
+            
+            let html = '';
+            let total = 0;
+            
+            AppState.mobileCart.forEach((qty, id) => {
+                const product = AppState.products.find(p => (p.id || p.c) === id);
+                if (product) {
+                    html += `
+                        <div style="display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #e2e8f0;">
+                            <div>
+                                <div style="font-weight: bold;">${product.name || product.n}</div>
+                                <div style="font-size: 0.8rem; color: gray;">${product.code || product.c}</div>
+                            </div>
+                            <div style="display: flex; align-items: center; gap: 10px;">
+                                <strong>${qty} бр.</strong>
+                                <span style="color: var(--danger); cursor: pointer;" onclick="removeMobileItem('${id}')">✕</span>
+                            </div>
+                        </div>
+                    `;
+                    total += qty;
+                }
+            });
+            
+            itemsContainer.innerHTML = html || '<p style="text-align: center; color: gray;">Количката е празна</p>';
+            document.getElementById('mobileCartTotal').textContent = total + ' бр.';
+            
+            modal.classList.add('show');
+        }
+
+        function closeMobileCart() {
+            document.getElementById('mobileCartModal').classList.remove('show');
+        }
+
+        function removeMobileItem(id) {
+            AppState.mobileCart.delete(id);
+            AppState.save();
+            openMobileCart();
+            updateMobileCartUI();
+            refreshMobileList();
+        }
+
+        function clearMobileCart() {
+            if (!confirm('Сигурни ли сте?')) return;
+            AppState.mobileCart.clear();
+            AppState.save();
+            closeMobileCart();
+            updateMobileCartUI();
+            refreshMobileList();
+        }
+
+        function submitMobileOrder() {
+            if (AppState.mobileCart.size === 0) {
+                alert('Количката е празна!');
+                return;
+            }
+            
+            const order = {
+                id: Date.now(),
+                date: new Date().toISOString(),
+                items: Array.from(AppState.mobileCart.entries()).map(([id, qty]) => {
+                    const p = AppState.products.find(prod => (prod.id || prod.c) === id);
+                    return {
+                        id: id,
+                        code: p?.code || p?.c,
+                        name: p?.name || p?.n,
+                        qty: qty,
+                        weight: p?.weight || 15
+                    };
+                }),
+                comment: document.getElementById('mobileComment').value,
+                status: 'pending',
+                totalQty: Array.from(AppState.mobileCart.values()).reduce((a, b) => a + b, 0)
+            };
+            
+            AppState.desktopOrders.push(order);
+            AppState.mobileCart.clear();
+            AppState.save();
+            
+            alert('✅ Поръчката е изпратена към офиса!');
+            closeMobileCart();
+            updateMobileCartUI();
+            refreshMobileList();
+        }
+
+        function exportMobileToExcel() {
+            const data = [];
+            AppState.mobileCart.forEach((qty, id) => {
+                const p = AppState.products.find(prod => (prod.id || prod.c) === id);
+                data.push({
+                    'Код': p?.code || p?.c,
+                    'Стока': p?.name || p?.n,
+                    'Количество': qty
+                });
+            });
+            
+            const ws = XLSX.utils.json_to_sheet(data);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Заявка");
+            XLSX.writeFile(wb, `Заявка_${new Date().toISOString().split('T')[0]}.xlsx`);
+        }
+
+        function shareMobileOrder() {
+            let text = "АВТОЗОНА 33 - ЗАЯВКА\n";
+            text += "==================\n\n";
+            
+            AppState.mobileCart.forEach((qty, id) => {
+                const p = AppState.products.find(prod => (prod.id || prod.c) === id);
+                text += `• ${p?.name || p?.n} [${p?.code || p?.c}] - ${qty} бр.\n`;
+            });
+            
+            const comment = document.getElementById('mobileComment').value;
+            if (comment) text += `\nБележка: ${comment}`;
+            
+            navigator.clipboard.writeText(text).then(() => {
+                alert('Копирано в клипборда!');
+            });
+        }
+
+        // ==================== ДЕСКТОП ФУНКЦИИ ====================
+        function initDesktop() {
+            renderDesktopProducts();
+            refreshDesktopOrders();
+        }
+
+        function switchDesktopTab(tab) {
+            document.querySelectorAll('.desktop-section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.desktop-tab').forEach(t => t.classList.remove('active'));
+            
+            document.getElementById(`tab-${tab}`).classList.add('active');
+            event.target.classList.add('active');
+            
+            if (tab === 'products') renderDesktopProducts();
+            if (tab === 'orders') refreshDesktopOrders();
+        }
+
+        function handleDesktopFile(file) {
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const wb = XLSX.read(new Uint8Array(e.target.result), {type: 'array'});
+                    const ws = wb.Sheets[wb.SheetNames[0]];
+                    const rows = XLSX.utils.sheet_to_json(ws, {header: 1});
+                    processDesktopImport(rows);
+                } catch (err) {
+                    // Опит с CSV
+                    const text = e.target.result;
+                    processDesktopImport(text.split('\n').map(l => l.split(/[,\t]/)));
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        function processDesktopImport(rows) {
+            const header = rows[0].map(h => String(h || '').toLowerCase().trim());
+            const findCol = (keys) => header.findIndex(h => keys.some(k => h.includes(k)));
+            
+            const codeIdx = findCol(['код', 'code']);
+            const nameIdx = findCol(['стока', 'име', 'name', 'продукт']);
+            const groupIdx = findCol(['група', 'group']);
+            const brandIdx = findCol(['марка', 'brand', 'производител']);
+            const stockIdx = findCol(['склад', 'наличност', 'stock', 'количество']);
+            const weightIdx = findCol(['тегло', 'weight']);
+            const customsIdx = findCol(['митн', 'customs', 'код', 'his']);
+            
+            const newProducts = [];
+            
+            for (let i = 1; i < rows.length; i++) {
+                const row = rows[i];
+                if (!row[nameIdx]) continue;
+                
+                newProducts.push({
+                    id: 'az_' + Date.now() + '_' + i,
+                    code: String(row[codeIdx] || ''),
+                    name: String(row[nameIdx] || ''),
+                    group: String(row[groupIdx] || 'Общи'),
+                    brand: String(row[brandIdx] || 'Други'),
+                    stock: parseFloat(row[stockIdx]) || 0,
+                    weight: parseFloat(row[weightIdx]) || 15,
+                    customs: String(row[customsIdx] || '8507 10 20')
+                });
+            }
+            
+            AppState.products = [...AppState.products, ...newProducts];
+            AppState.save();
+            
+            alert(`Импортирани ${newProducts.length} продукта`);
+            renderDesktopProducts();
+            populateMobileFilters();
+        }
+
+        function importDesktopFromPaste() {
+            const text = document.getElementById('desktopPasteArea').value;
+            const rows = text.split('\n').map(l => l.split('\t'));
+            processDesktopImport(rows);
+            document.getElementById('desktopPasteArea').value = '';
+        }
+
+        function loadDesktopDemoData() {
+            const demo = [
+                ['V001', 'Varta Blue Dynamic 60Ah', 'Акумулатори', 'Varta', 25, 15.2, '8507 10 20'],
+                ['V002', 'Varta Silver Dynamic 74Ah', 'Акумулатори', 'Varta', 18, 18.5, '8507 10 20'],
+                ['B001', 'Bosch S4 005 60Ah', 'Акумулатори', 'Bosch', 30, 14.8, '8507 10 20'],
+                ['E001', 'Exide Premium 70Ah', 'Акумулатори', 'Exide', 12, 17.1, '8507 10 80']
+            ];
+            
+            AppState.products = demo.map((d, i) => ({
+                id: 'demo_' + i,
+                code: d[0],
+                name: d[1],
+                group: d[2],
+                brand: d[3],
+                stock: d[4],
+                weight: d[5],
+                customs: d[6]
+            }));
+            
+            AppState.save();
+            renderDesktopProducts();
+            populateMobileFilters();
+            alert('Демо данни заредени!');
+        }
+
+        function renderDesktopProducts() {
+            const tbody = document.getElementById('desktopProductsBody');
+            
+            if (AppState.products.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" style="text-align: center;">Няма продукти</td></tr>';
+                return;
+            }
+            
+            tbody.innerHTML = AppState.products.map(p => `
+                <tr>
+                    <td>${p.code}</td>
+                    <td>${p.name}</td>
+                    <td>${p.group}</td>
+                    <td>${p.brand}</td>
+                    <td>${p.stock}</td>
+                    <td>${p.weight} кг</td>
+                    <td>${p.customs}</td>
+                    <td>
+                        <button class="btn btn-danger btn-small" onclick="deleteDesktopProduct('${p.id}')">🗑️</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function deleteDesktopProduct(id) {
+            if (!confirm('Изтрий този продукт?')) return;
+            AppState.products = AppState.products.filter(p => p.id !== id);
+            AppState.save();
+            renderDesktopProducts();
+            populateMobileFilters();
+        }
+
+        function exportDesktopProducts() {
+            const data = AppState.products.map(p => ({
+                'Код': p.code,
+                'Стока': p.name,
+                'Група': p.group,
+                'Марка': p.brand,
+                'Наличност': p.stock,
+                'Тегло': p.weight,
+                'Митн. код': p.customs
+            }));
+            
+            const ws = XLSX.utils.json_to_sheet(data);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Продукти");
+            XLSX.writeFile(wb, `Продукти_${new Date().toISOString().split('T')[0]}.xlsx`);
+        }
+
+        function clearDesktopProducts() {
+            if (!confirm('Сигурни ли сте?')) return;
+            AppState.products = [];
+            AppState.save();
+            renderDesktopProducts();
+            populateMobileFilters();
+        }
+
+        function refreshDesktopOrders() {
+            const container = document.getElementById('pendingOrdersList');
+            const pending = AppState.desktopOrders.filter(o => o.status === 'pending');
+            
+            if (pending.length === 0) {
+                container.innerHTML = '<p style="text-align: center; padding: 40px;">Няма чакащи поръчки</p>';
+                return;
+            }
+            
+            container.innerHTML = pending.map(o => `
+                <div class="pallet-card">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+                        <strong>Поръчка #${o.id}</strong>
+                        <span>${new Date(o.date).toLocaleString('bg-BG')}</span>
+                    </div>
+                    <div style="margin-bottom: 10px;">
+                        ${o.items.map(i => `• ${i.name} - ${i.qty} бр.`).join('<br>')}
+                    </div>
+                    ${o.comment ? `<div style="font-style: italic; color: gray; margin-bottom: 10px;">Бележка: ${o.comment}</div>` : ''}
+                    <div style="display: flex; gap: 10px;">
+                        <button class="btn btn-success" onclick="loadOrderToPallets(${o.id})">📦 Зареди за палетиране</button>
+                        <button class="btn btn-danger" onclick="deleteOrder(${o.id})">🗑️ Изтрий</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function loadOrderToPallets(orderId) {
+            const order = AppState.desktopOrders.find(o => o.id === orderId);
+            if (!order) return;
+            
+            AppState.currentOrder = order;
+            AppState.unassigned = order.items.map(i => ({...i}));
+            AppState.pallets = [];
+            
+            order.status = 'processing';
+            AppState.save();
+            
+            switchDesktopTab('pallets');
+            document.querySelector('[onclick="switchDesktopTab(\'pallets\')"]').click();
+            
+            // Автоматично създаваме палети
+            createPallets();
+            
+            alert(`Поръчка #${orderId} е заредена за палетиране`);
+        }
+
+        function deleteOrder(orderId) {
+            if (!confirm('Изтрий тази поръчка?')) return;
+            AppState.desktopOrders = AppState.desktopOrders.filter(o => o.id !== orderId);
+            AppState.save();
+            refreshDesktopOrders();
+        }
+
+        // ==================== ПАЛЕТИРАНЕ ====================
+        const PALLET_WEIGHT_LIMIT = 1000;
+
+        function createPallets() {
+            const count = parseInt(document.getElementById('palletCount').value) || 2;
+            const capacity = parseFloat(document.getElementById('palletCapacity').value) || 1000;
+
+            AppState.pallets = [];
+            for (let i = 1; i <= count; i++) {
+                AppState.pallets.push({
+                    number: i,
+                    items: [],
+                    totalQty: 0,
+                    totalWeight: 0,
+                    capacity: capacity
+                });
+            }
+
+            document.getElementById('palletWorkspace').style.display = 'block';
+            renderPallets();
+        }
+
+        function renderPallets() {
+            const container = document.getElementById('palletContainer');
+            
+            container.innerHTML = AppState.pallets.map((p, idx) => {
+                const isOverloaded = p.totalWeight > PALLET_WEIGHT_LIMIT;
+                
+                return `
+                    <div class="pallet-card ${isOverloaded ? 'overload' : ''}">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                            <div>
+                                <div style="font-size: 20px; font-weight: 800; color: var(--primary);">
+                                    📦 Палет #${p.number} <span style="color: #666; font-size: 16px;">от ${AppState.pallets.length}</span>
+                                    ${isOverloaded ? '<span style="background: var(--warning); padding: 4px 12px; border-radius: 20px; font-size: 12px; margin-left: 10px;">⚠️ ПРЕТОВАРЕН</span>' : ''}
+                                </div>
+                                <div style="font-size: 13px; color: #666;">${p.totalQty} бр. | ${p.totalWeight.toFixed(2)} кг</div>
+                            </div>
+                            <button class="btn btn-danger btn-small" onclick="clearPallet(${idx})">🗑️</button>
+                        </div>
+                        <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+                            ${p.items.length === 0 ? 
+                                '<div style="width: 100%; text-align: center; padding: 20px; color: #999;">Празен палет</div>' :
+                                p.items.map((it, iidx) => `
+                                    <div style="background: #e3f2fd; border: 1px solid var(--secondary); border-radius: 8px; padding: 8px 12px; font-size: 13px;">
+                                        <strong>${it.name}</strong> ${it.quantity} бр. (${(it.weight * it.quantity).toFixed(1)} кг)
+                                        <button onclick="removeFromPallet(${idx}, ${iidx})" style="background: var(--danger); color: white; border: none; border-radius: 50%; width: 20px; height: 20px; cursor: pointer; margin-left: 5px;">×</button>
+                                    </div>
+                                `).join('')
+                            }
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function addNewPallet() {
+            const capacity = parseFloat(document.getElementById('palletCapacity').value) || 1000;
+            const newNumber = AppState.pallets.length > 0 ? Math.max(...AppState.pallets.map(p => p.number)) + 1 : 1;
+            AppState.pallets.push({
+                number: newNumber,
+                items: [],
+                totalQty: 0,
+                totalWeight: 0,
+                capacity: capacity
+            });
+            renderPallets();
+        }
+
+        function autoDistribute() {
+            if (AppState.unassigned.length === 0) {
+                alert('Няма какво да разпределям');
+                return;
+            }
+
+            AppState.pallets.sort((a, b) => a.totalWeight - b.totalWeight);
+
+            AppState.unassigned.forEach(item => {
+                let remaining = item.quantity;
+                
+                while (remaining > 0) {
+                    AppState.pallets.sort((a, b) => a.totalWeight - b.totalWeight);
+                    const lightest = AppState.pallets[0];
+                    
+                    const existing = lightest.items.find(i => i.id === item.id);
+                    if (existing) {
+                        existing.quantity += 1;
+                    } else {
+                        lightest.items.push({...item, quantity: 1});
+                    }
+                    
+                    lightest.totalQty += 1;
+                    lightest.totalWeight += item.weight;
+                    remaining -= 1;
+                }
+            });
+
+            AppState.unassigned = [];
+            AppState.pallets.sort((a, b) => a.number - b.number);
+
+            renderPallets();
+            
+            const overloaded = AppState.pallets.filter(p => p.totalWeight > PALLET_WEIGHT_LIMIT);
+            if (overloaded.length > 0) {
+                alert(`⚠️ ${overloaded.length} палет(а) са претоварени!`);
+            }
+        }
+
+        function clearPallet(idx) {
+            if (!confirm('Изчисти палета?')) return;
+            
+            AppState.pallets[idx].items.forEach(item => {
+                const inPool = AppState.unassigned.find(u => u.id === item.id);
+                if (inPool) {
+                    inPool.quantity += item.quantity;
+                } else {
+                    AppState.unassigned.push({...item});
+                }
+            });
+
+            AppState.pallets[idx].items = [];
+            AppState.pallets[idx].totalQty = 0;
+            AppState.pallets[idx].totalWeight = 0;
+
+            renderPallets();
+        }
+
+        function removeFromPallet(pidx, iidx) {
+            const item = AppState.pallets[pidx].items[iidx];
+            
+            const inPool = AppState.unassigned.find(u => u.id === item.id);
+            if (inPool) {
+                inPool.quantity += item.quantity;
+            } else {
+                AppState.unassigned.push({...item});
+            }
+
+            AppState.pallets[pidx].totalQty -= item.quantity;
+            AppState.pallets[pidx].totalWeight -= item.weight * item.quantity;
+            AppState.pallets[pidx].items.splice(iidx, 1);
+
+            renderPallets();
+        }
+
+        // ==================== ПЕЧАТ ====================
+        function printPackingList() {
+            if (AppState.pallets.length === 0) {
+                alert('Няма създадени палети');
+                return;
+            }
+
+            const tare = parseFloat(document.getElementById('palletTare').value) || 25;
+            const date = new Date().toLocaleDateString('bg-BG');
+            const order = AppState.currentOrder;
+            
+            let totalNet = 0, totalGross = 0, totalQty = 0;
+
+            let html = `
+                <div class="packing-a4">
+                    <div class="packing-header">
+                        <h1>PACKING LIST</h1>
+                        <div style="font-size: 10pt;">
+                            <strong>AUTOZONE 33 Ltd</strong><br>
+                            Sofia, München 14 str. warehouse 7<br>
+                            office@avtozona33.com | (+359) 2 479 45 45
+                        </div>
+                        <div style="margin-top: 10px;">
+                            <strong>Дата:</strong> ${date} | 
+                            <strong>Реф. №:</strong> ${order?.id || '-'}
+                        </div>
+                    </div>
+
+                    <div class="packing-parties">
+                        <div class="party-box">
+                            <h3>📦 ИЗПРАЩАЧ</h3>
+                            <p><strong>AUTOZONE 33 Ltd</strong></p>
+                            <p>Sofia, München 14 str. wh.7</p>
+                            <p>office@avtozona33.com</p>
+                            <p>тел: (+359) 2 479 45 45</p>
+                        </div>
+                        <div class="party-box">
+                            <h3>📦 ПОЛУЧАТЕЛ</h3>
+                            <p><strong>${order?.items?.[0]?.name || 'Клиент'}</strong></p>
+                            <p>Поръчка #${order?.id || '-'}</p>
+                        </div>
+                        <div class="party-box">
+                            <h3>🚚 ПРЕВОЗВАЧ</h3>
+                            <p><strong>Еконт Експрес</strong></p>
+                            <p>товарен терминал София</p>
+                            <p>тел: 0700 1 70 70</p>
+                        </div>
+                    </div>
+
+                    <table class="packing-table">
+                        <thead>
+                            <tr>
+                                <th>Палет</th>
+                                <th>Съдържание</th>
+                                <th>Брой</th>
+                                <th>Нето (кг)</th>
+                                <th>Бруто (кг)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+            `;
+
+            AppState.pallets.forEach(p => {
+                const gross = p.totalWeight + tare;
+                totalNet += p.totalWeight;
+                totalGross += gross;
+                totalQty += p.totalQty;
+
+                const content = p.items.map(i => `${i.name} (${i.quantity} бр.)`).join(' + ');
+
+                html += `
+                    <tr>
+                        <td style="text-align: center; font-weight: bold;">#${p.number}/${AppState.pallets.length}</td>
+                        <td>${content}</td>
+                        <td style="text-align: center;">${p.totalQty}</td>
+                        <td style="text-align: right;">${p.totalWeight.toFixed(1)} кг</td>
+                        <td style="text-align: right; font-weight: bold;">${gross.toFixed(1)} кг</td>
+                    </tr>
+                `;
+            });
+
+            html += `
+                        </tbody>
+                    </table>
+
+                    <div style="border-top: 2px solid #333; padding-top: 15px; margin-top: 15px; text-align: right; font-size: 14pt; font-weight: bold;">
+                        ОБЩО: ${totalNet.toFixed(1)} кг нето | ${totalGross.toFixed(1)} кг бруто | ${totalQty} бр.
+                    </div>
+                </div>
+            `;
+
+            const printWindow = window.open('', '_blank');
+            printWindow.document.write(`
+                <html>
+                <head>
+                    <title>Packing List</title>
+                    <style>
+                        body { font-family: Arial, sans-serif; margin: 0; padding: 20px; }
+                        .packing-a4 { max-width: 210mm; margin: 0 auto; }
+                        .packing-header { text-align: center; border-bottom: 3px solid #1e3c72; padding-bottom: 15px; margin-bottom: 20px; }
+                        .packing-header h1 { font-size: 28pt; color: #1e3c72; margin: 0 0 10px 0; }
+                        .packing-parties { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px; margin-bottom: 25px; }
+                        .party-box { border: 2px solid #1e3c72; border-radius: 8px; padding: 12px; background: #f8f9fa; }
+                        .party-box h3 { background: #1e3c72; color: white; margin: -12px -12px 10px -12px; padding: 8px 12px; border-radius: 6px 6px 0 0; font-size: 11pt; }
+                        .packing-table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+                        .packing-table th { background: #1e3c72; color: white; padding: 10px; border: 1px solid #1e3c72; }
+                        .packing-table td { padding: 8px; border: 1px solid #999; }
+                    </style>
+                </head>
+                <body>${html}</body>
+                </html>
+            `);
+            printWindow.document.close();
+            printWindow.print();
+        }
+
+        function printLabels() {
+            if (AppState.pallets.length === 0) {
+                alert('Няма създадени палети');
+                return;
+            }
+
+            const tare = parseFloat(document.getElementById('palletTare').value) || 25;
+            const date = new Date().toLocaleDateString('bg-BG');
+            
+            let html = '';
+            
+            AppState.pallets.forEach((p, idx) => {
+                const gross = p.totalWeight + tare;
+                
+                html += `
+                    <div class="label-10x15">
+                        <div style="text-align: center; border-bottom: 2px solid #000; padding-bottom: 5mm; margin-bottom: 5mm;">
+                            <h2 style="margin: 0; font-size: 16pt;">ПАЛЕТ</h2>
+                            <div style="font-size: 10pt;">AUTOZONE 33 Ltd</div>
+                        </div>
+                        
+                        <div style="font-size: 36pt; font-weight: bold; text-align: center; margin: 8mm 0; color: #1e3c72;">
+                            ${p.number} / ${AppState.pallets.length}
+                        </div>
+                        
+                        <div style="text-align: center; font-family: monospace; font-size: 14pt; letter-spacing: 2px; margin: 5mm 0; padding: 3mm; background: #f0f0f0;">
+                            *PL${String(p.number).padStart(3, '0')}*
+                        </div>
+                        
+                        <div style="font-size: 10pt; margin-bottom: 3mm;">
+                            <strong>ПОЛУЧАТЕЛ:</strong> Клиент<br>
+                            <strong>Реф. №:</strong> ${AppState.currentOrder?.id || '-'}<br>
+                            <strong>Съдържание:</strong> ${p.totalQty} бр. акумулатори<br>
+                            <strong>Тегло нето:</strong> ${p.totalWeight.toFixed(2)} кг<br>
+                            <strong>Тегло бруто:</strong> ${gross.toFixed(2)} кг<br>
+                            <strong>Дата:</strong> ${date}
+                        </div>
+                        
+                        <div style="border-top: 1px solid #000; padding-top: 3mm; font-size: 8pt; text-align: center; margin-top: auto;">
+                            <div style="font-weight: bold; margin-bottom: 2mm;">⚠️ ВНИМАНИЕ: ЧУПЛИВО! БАТЕРИИ!</div>
+                            <div>Изпращач: AUTOZONE 33 Ltd | тел: 02 479 45 45</div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            const printWindow = window.open('', '_blank');
+            printWindow.document.write(`
+                <html>
+                <head>
+                    <title>Етикети</title>
+                    <style>
+                        body { margin: 0; padding: 0; }
+                        .label-10x15 { 
+                            width: 100mm; 
+                            height: 150mm; 
+                            padding: 8mm; 
+                            border: 2px solid #000; 
+                            page-break-after: always;
+                            font-family: Arial, sans-serif;
+                            box-sizing: border-box;
+                            display: flex;
+                            flex-direction: column;
+                        }
+                        .label-10x15:last-child { page-break-after: auto; }
+                    </style>
+                </head>
+                <body>${html}</body>
+                </html>
+            `);
+            printWindow.document.close();
+            printWindow.print();
+        }
+
+        // Глобални функции за onclick
+        window.switchDesktopTab = switchDesktopTab;
+        window.handleDesktopFile = handleDesktopFile;
+        window.importDesktopFromPaste = importDesktopFromPaste;
+        window.loadDesktopDemoData = loadDesktopDemoData;
+        window.exportDesktopProducts = exportDesktopProducts;
+        window.clearDesktopProducts = clearDesktopProducts;
+        window.deleteDesktopProduct = deleteDesktopProduct;
+        window.loadOrderToPallets = loadOrderToPallets;
+        window.deleteOrder = deleteOrder;
+        window.createPallets = createPallets;
+        window.addNewPallet = addNewPallet;
+        window.autoDistribute = autoDistribute;
+        window.clearPallet = clearPallet;
+        window.removeFromPallet = removeFromPallet;
+        window.printPackingList = printPackingList;
+        window.printLabels = printLabels;
+        window.setMobileQty = setMobileQty;
+        window.toggleMobileStock = toggleMobileStock;
+        window.resetMobileSearch = resetMobileSearch;
+        window.filterMobileProducts = filterMobileProducts;
+        window.openMobileCart = openMobileCart;
+        window.closeMobileCart = closeMobileCart;
+        window.removeMobileItem = removeMobileItem;
+        window.clearMobileCart = clearMobileCart;
+        window.submitMobileOrder = submitMobileOrder;
+        window.exportMobileToExcel = exportMobileToExcel;
+        window.shareMobileOrder = shareMobileOrder;
+    </script>
+</body>
+</html>
